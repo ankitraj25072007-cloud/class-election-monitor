@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Monitor Election</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--sky:#eff6ff;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#14213d,#1d4ed8);color:white;padding:28px 18px 24px}
+.wrap{max-width:1050px;margin:auto;padding:0 16px}header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,34px);margin:0 0 4px}header p{margin:0;color:#dbeafe}.tag{border:1px solid #ffffff55;border-radius:99px;padding:7px 12px;font-size:12px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px auto}.tab{border:1px solid var(--line);background:white;color:var(--ink);padding:10px 15px;border-radius:10px;cursor:pointer;font-weight:650}.tab.active{background:var(--blue);color:white;border-color:var(--blue)}
+main{padding:0 0 40px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 5px 20px #0f172a08}
+h2{font-size:21px;margin:0 0 8px}h3{margin:0 0 5px}.muted{color:var(--muted)}.small{font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+input,textarea{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;margin:5px 0 12px;background:white}label{font-weight:650;font-size:13px}
+button{font:inherit}.btn{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer}.btn:hover{filter:brightness(.94)}.btn.secondary{background:#e8eef9;color:#1e3a8a}.btn.danger{background:#fee2e2;color:#991b1b}.btn:disabled{opacity:.45;cursor:not-allowed}
+.candidate{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}.avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#dbeafe;color:#1d4ed8;font-size:22px;font-weight:800}.candidate .btn{margin-top:auto}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.notice{padding:12px 14px;border-radius:10px;background:#eff6ff;color:#1e40af;margin:12px 0}.warning{background:#fff7ed;color:#9a3412}.success{background:#f0fdf4;color:#166534}.hidden{display:none!important}.bar{height:12px;background:#eaf0f7;border-radius:99px;overflow:hidden;margin:8px 0}.bar span{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#60a5fa);border-radius:99px;transition:width .35s}.result{padding:12px 0;border-bottom:1px solid var(--line)}.result:last-child{border:0}.stat{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px;flex:1;min-width:130px}.stat strong{font-size:26px;display:block}.footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+@media(max-width:600px){.panel{padding:15px}.tab{flex:1}.wrap{padding:0 12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div><h1>🗳️ Class Monitor Election</h1><p>One class. One choice. Your voice matters.</p></div><span class="tag" id="statusTag">ELECTION NOT STARTED</span></div></header>
+<div class="wrap">
+<nav aria-label="Main navigation">
+<button class="tab active" data-page="vote">Vote</button>
+<button class="tab" data-page="results">Live results</button>
+<button class="tab" data-page="admin">Admin</button>
+</nav>
+<main>
+<section id="page-vote">
+<div class="panel"><h2>Cast your vote</h2><p class="muted">Enter your class roll number, then choose one candidate. Your roll number can be used only once on this device.</p><div id="voteNotice" class="notice">The election has not started yet. Please ask the election administrator.</div><div id="voterArea" class="hidden"><label for="roll">Your class roll number</label><input id="roll" maxlength="20" placeholder="e.g. 09" autocomplete="off"><div id="candidateList" class="grid"></div></div></div>
+</section>
+<section id="page-results" class="hidden">
+<div class="panel"><div class="row between"><div><h2>Live election results</h2><p class="muted">Totals update automatically on this page as votes are cast on this device.</p></div><span class="tag" id="resultState">Waiting</span></div><div class="row" style="margin:15px 0"><div class="stat"><strong id="totalVotes">0</strong><span class="muted small">Votes cast</span></div><div class="stat"><strong id="candidateCount">0</strong><span class="muted small">Candidates</span></div><div class="stat"><strong id="turnout">0%</strong><span class="muted small">Recorded turnout*</span></div></div><div id="resultsList"></div><p class="muted small">*Turnout is based only on unique roll numbers entered; it is not a full-class percentage unless the admin has entered the class strength.</p><div id="winnerBox" class="notice hidden"></div></div>
+</section>
+<section id="page-admin" class="hidden">
+<div class="panel" id="setupPanel"><h2>Admin access</h2><p class="muted">Create an admin password the first time you use this website. Keep it private.</p><div id="firstSetup"><label for="newPassword">Create admin password (at least 6 characters)</label><input id="newPassword" type="password" autocomplete="new-password"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" autocomplete="new-password"><button class="btn" id="createAdmin">Create admin account</button></div><div id="loginArea" class="hidden"><label for="adminPassword">Admin password</label><input id="adminPassword" type="password" autocomplete="current-password"><button class="btn" id="loginBtn">Log in</button></div><p id="authMessage" class="small muted" aria-live="polite"></p></div>
+<div id="adminPanel" class="hidden">
+<div class="panel"><div class="row between"><div><h2>Election control</h2><p class="muted">Manage candidates and voting.</p></div><span class="tag" id="adminStatus">Not started</span></div><div class="row"><button class="btn" id="startBtn">Start election</button><button class="btn secondary" id="closeBtn">Close voting</button><button class="btn secondary" id="logoutBtn">Log out</button></div><p class="small muted">Starting or closing voting does not erase votes.</p></div>
+<div class="panel"><h2>Add a candidate</h2><div class="grid"><div><label for="candidateName">Candidate name</label><input id="candidateName" maxlength="45" placeholder="Student name"></div><div><label for="candidateSlogan">Slogan / promise</label><input id="candidateSlogan" maxlength="90" placeholder="e.g. A better class for everyone"></div></div><button class="btn" id="addCandidate">Add candidate</button><div id="adminCandidates" style="margin-top:14px"></div></div>
+<div class="panel"><h2>Class settings</h2><label for="classStrength">Total number of students (optional, for turnout)</label><input id="classStrength" type="number" min="1" max="200" placeholder="e.g. 40"><button class="btn secondary" id="saveStrength">Save class strength</button></div>
+<div class="panel"><h2>Election data</h2><p class="muted small">Keep a copy of the results before resetting. Reset permanently clears this election's votes and used roll numbers.</p><div class="row"><button class="btn secondary" id="exportBtn">Export results (CSV)</button><button class="btn danger" id="resetBtn">Reset election</button></div></div>
+</div>
+</section>
+</main>
+<div class="footer">Class Monitor Election • Designed for a single-device classroom election</div>
+</div>
+<script>
+const KEY='classMonitorElection_v1';
+const $=id=>document.getElementById(id);
+const fresh=()=>({passwordHash:null,candidates:[],votes:[],usedRolls:[],started:false,closed:false,classStrength:null});
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){data=fresh()}
+let loggedIn=false;
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function hash(s){const bytes=new TextEncoder().encode(s);const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('')}
+function page(name){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+name).classList.remove('hidden');document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===name));render()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));
+function counts(){return data.candidates.map(c=>({...c,count:data.votes.filter(v=>v.candidateId===c.id).length}))}
+function render(){
+ const total=data.votes.length, running=data.started&&!data.closed;
+ $('statusTag').textContent=!data.started?'ELECTION NOT STARTED':data.closed?'VOTING CLOSED':'VOTING OPEN';
+ $('voteNotice').className='notice'+(data.closed?' warning':'');
+ $('voteNotice').textContent=!data.started?'The election has not started yet. Please ask the election administrator.':data.closed?'Voting is closed. Thank you for participating.':'Voting is open. Enter your roll number and select one candidate.';
+ $('voterArea').classList.toggle('hidden',!running);
+ $('candidateList').innerHTML=data.candidates.length?data.candidates.map(c=>`<article class="candidate"><div class="avatar">${esc(c.name.trim().charAt(0).toUpperCase())}</div><div><h3>${esc(c.name)}</h3><p class="muted small">${esc(c.slogan||'Candidate for class monitor')}</p></div><button class="btn voteBtn" data-id="${c.id}">Vote for ${esc(c.name)}</button></article>`).join(''):'<p class="muted">No candidates have been added yet. Ask the admin to add candidates.</p>';
+ document.querySelectorAll('.voteBtn').forEach(b=>b.addEventListener('click',()=>castVote(b.dataset.id)));
+ $('totalVotes').textContent=total;$('candidateCount').textContent=data.candidates.length;
+ $('turnout').textContent=data.classStrength?Math.round(total/data.classStrength*100)+'%':'—';
+ $('resultState').textContent=!data.started?'Not started':data.closed?'Final results':'Live';
+ $('resultsList').innerHTML=counts().sort((a,b)=>b.count-a.count).map(c=>`<div class="result"><div class="row between"><strong>${esc(c.name)}</strong><span>${c.count} vote${c.count===1?'':'s'} · ${total?Math.round(c.count/total*100):0}%</span></div><div class="bar"><span style="width:${total?c.count/total*100:0}%"></span></div><span class="muted small">${esc(c.slogan||'')}</span></div>`).join('')||'<p class="muted">Results will appear when candidates are added.</p>';
+ const sorted=counts().sort((a,b)=>b.count-a.count);const winner=$('winnerBox');
+ if(data.closed&&total&&sorted.length){const tied=sorted.filter(c=>c.count===sorted[0].count);winner.classList.remove('hidden');winner.className='notice success';winner.textContent=tied.length>1?'The election ended in a tie: '+tied.map(c=>c.name).join(', ')+'.':'🏆 Class monitor: '+sorted[0].name+' with '+sorted[0].count+' vote(s)!'}else winner.classList.add('hidden');
+ $('firstSetup').classList.toggle('hidden',!!data.passwordHash);$('loginArea').classList.toggle('hidden',!data.passwordHash||loggedIn);$('adminPanel').classList.toggle('hidden',!loggedIn);
+ $('adminStatus').textContent=!data.started?'Not started':data.closed?'Closed':'Open';
+ $('startBtn').disabled=!data.candidates.length||running;$('closeBtn').disabled=!running;
+ $('adminCandidates').innerHTML=data.candidates.map(c=>`<div class="row between" style="padding:9px 0;border-bottom:1px solid var(--line)"><span><strong>${esc(c.name)}</strong> <span class="muted small">— ${esc(c.slogan)}</span></span><button class="btn danger small removeCandidate" data-id="${c.id}" ${total?'disabled title="Reset votes before removing candidates"':''}>Remove</button></div>`).join('')||'<p class="muted small">No candidates yet.</p>';
+ $('classStrength').value=data.classStrength||'';
+}
+async function castVote(id){
+ const roll=$('roll').value.trim().toUpperCase();
+ if(!/^[A-Z0-9-]{1,20}$/.test(roll)){alert('Enter a valid roll number (letters, numbers or hyphens).');return}
+ if(data.usedRolls.includes(roll)){alert('This roll number has already voted.');return}
+ if(!data.candidates.some(c=>c.id===id)||!data.started||data.closed)return;
+ if(!confirm('Confirm your vote? You cannot change it after submitting.'))return;
+ data.usedRolls.push(roll);data.votes.push({roll,candidateId:id,at:new Date().toISOString()});$('roll').value='';save();alert('Your vote has been recorded. Thank you!');
+}
+$('createAdmin').onclick=async()=>{const p=$('newPassword').value,q=$('confirmPassword').value;if(p.length<6){$('authMessage').textContent='Use at least 6 characters.';return}if(p!==q){$('authMessage').textContent='Passwords do not match.';return}data.passwordHash=await hash(p);save();loggedIn=true;$('authMessage').textContent='Admin account created.';render()};
+$('loginBtn').onclick=async()=>{if(await hash($('adminPassword').value)===data.passwordHash){loggedIn=true;$('adminPassword').value='';$('authMessage').textContent='Logged in.';render()}else $('authMessage').textContent='Incorrect password.'};
+$('logoutBtn').onclick=()=>{loggedIn=false;render()};
+$('addCandidate').onclick=()=>{const name=$('candidateName').value.trim(),slogan=$('candidateSlogan').value.trim();if(!name){alert('Enter a candidate name.');return}if(data.started){alert('Candidates cannot be changed after the election starts.');return}if(data.candidates.some(c=>c.name.toLowerCase()===name.toLowerCase())){alert('That candidate is already on the list.');return}data.candidates.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),name,slogan});$('candidateName').value='';$('candidateSlogan').value='';save()};
+$('adminCandidates').addEventListener('click',e=>{const b=e.target.closest('.removeCandidate');if(!b)return;if(data.votes.length)return;if(confirm('Remove this candidate?')){data.candidates=data.candidates.filter(c=>c.id!==b.dataset.id);save()}});
+$('startBtn').onclick=()=>{if(!data.candidates.length)return;if(confirm('Start voting now? Candidates will be locked.')){data.started=true;data.closed=false;save()}};
+$('closeBtn').onclick=()=>{if(confirm('Close voting? No more votes can be submitted.')){data.closed=true;save()}};
+$('saveStrength').onclick=()=>{const n=$('classStrength').value;data.classStrength=n?Math.max(1,Math.min(200,Number(n))):null;save();alert('Class strength saved.')};
+$('exportBtn').onclick=()=>{const rows=[['Candidate','Votes'],...counts().map(c=>[c.name,c.count]),[],['Total votes',data.votes.length],['Voting status',data.closed?'Closed':data.started?'Open':'Not started']];const csv=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='class-election-results.csv';a.click();URL.revokeObjectURL(a.href)};
+$('resetBtn').onclick=()=>{if(!confirm('This will permanently erase all candidates, votes and roll numbers on this device. Continue?'))return;if(!confirm('Final confirmation: reset the entire election?'))return;const passwordHash=data.passwordHash;data=fresh();data.passwordHash=passwordHash;save();alert('Election data reset. Your admin password is unchanged.')};
+window.addEventListener('storage',e=>{if(e.key===KEY){try{data=JSON.parse(e.newValue)||fresh();render()}catch(_){}}});
+render();
+</script>
+</body></html>
